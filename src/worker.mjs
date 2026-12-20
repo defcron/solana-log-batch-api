@@ -48,6 +48,10 @@ app.onError(()=>new Response(JSON.stringify({error:'Service temporarily unavaila
   status:503,headers:{'Content-Type':'application/json','Cache-Control':'no-store'}
 }));
 app.get('/.well-known/paycheck.json',c=>c.json({payTo:[recipient],requests:{'/v1/compare':{method:'POST',headers:{'Content-Type':'application/json'},body:example}}}));
+app.get('/v1/compare',c=>c.json({
+  name:'Solana Log Batch API',method:'POST',price:'0.10 USDC',network:'eip155:8453',
+  documentation:new URL('/openapi.json',c.req.url).href,example:new URL('/example',c.req.url).href
+}));
 app.use('/v1/compare',bodyLimit({maxSize:262144}));
 app.post('/v1/compare',async(c,next)=>{
   if(!c.req.header('payment-signature')) {
