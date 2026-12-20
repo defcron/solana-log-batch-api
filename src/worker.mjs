@@ -50,6 +50,20 @@ app.onError(()=>new Response(JSON.stringify({error:'Service temporarily unavaila
 app.get('/.well-known/paycheck.json',c=>c.json({payTo:[recipient],requests:{'/v1/compare':{method:'POST',headers:{'Content-Type':'application/json'},body:example}}}));
 app.use('/v1/compare',bodyLimit({maxSize:262144}));
 app.post('/v1/compare',async(c,next)=>{
+  if(!c.req.header('payment-signature')) {
+    const quote = {
+      x402Version:2,error:'Payment required',
+      resource:{url:c.req.url,description:'Compare up to 20 Solana log captures against the first capture.',mimeType:'application/json'},
+      accepts:[{scheme:'exact',network:'eip155:8453',amount:'100000',
+        asset:'0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913',
+        maxTimeoutSeconds:300,extra:{name:'USD Coin',version:'2'},payTo:recipient}]
+    };
+    return new Response(JSON.stringify(quote),{status:402,headers:{
+      'Content-Type':'application/json','Cache-Control':'no-store',
+      'Payment-Required':btoa(JSON.stringify(quote)),
+      'Access-Control-Expose-Headers':'Payment-Required, Payment-Response'
+    }});
+  }
   if(c.req.header('payment-signature')) {
     try { c.set('result',compareBatch(await c.req.json())); }
     catch(e) { return c.json({error:e.message},400); }
