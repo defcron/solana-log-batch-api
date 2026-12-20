@@ -24,6 +24,29 @@ Content-Type: application/json
 <p>Supply a valid x402 payment signature after receiving HTTP 402. Review logs for sensitive information before sending. Inputs are processed in memory.</p>
 <p>For a C$1,000 scoped integration review and walkthrough, email <a href="mailto:jeremy@jeremycarter.ca">jeremy@jeremycarter.ca</a>.</p></main></html>`));
 app.get('/example',c=>c.json({request:example,result:compareBatch(example)}));
+app.get('/llms.txt',c=>c.text(`# Solana Log Batch API
+Compare 2–20 Solana log captures. POST JSON to /v1/compare. Price 0.10 USDC on Base via x402 V2.
+- [Example](/example)
+- [OpenAPI](/openapi.json)
+- [Payment information](/.well-known/paycheck.json)
+`));
+app.get('/openapi.json',c=>c.json({
+  openapi:'3.1.0',info:{title:'Solana Log Batch API',version:'1.0.0',
+    description:'Compare invocation counts and outcomes across Solana log captures.'},
+  paths:{'/v1/compare':{post:{operationId:'compareSolanaLogs',
+    'x-payment-info':{protocols:[{x402:{}}],price:{mode:'fixed',currency:'USD',amount:'0.10'}},
+    requestBody:{required:true,content:{'application/json':{schema:{type:'object',required:['captures'],
+      properties:{captures:{type:'array',minItems:2,maxItems:20,items:{type:'array',items:{type:'string'}}}}},example}}},
+    responses:{'200':{description:'Capture summaries and changes'},'400':{description:'Invalid input'},'402':{description:'Payment required'}}
+  }}}
+}));
+app.get('/.well-known/x402',c=>c.json({x402Version:2,name:'Solana Log Batch API',resources:[{
+  url:new URL('/v1/compare',c.req.url).href,method:'POST',network:'eip155:8453',price_usdc:'0.10',
+  description:'Compare Solana log captures',example_url:new URL('/example',c.req.url).href,probe_body:example
+}]}));
+app.onError(()=>new Response(JSON.stringify({error:'Service temporarily unavailable'}),{
+  status:503,headers:{'Content-Type':'application/json','Cache-Control':'no-store'}
+}));
 app.get('/.well-known/paycheck.json',c=>c.json({payTo:[recipient],requests:{'/v1/compare':{method:'POST',headers:{'Content-Type':'application/json'},body:example}}}));
 app.use('/v1/compare',bodyLimit({maxSize:262144}));
 app.post('/v1/compare',async(c,next)=>{

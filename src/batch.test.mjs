@@ -8,3 +8,8 @@ test('reports changed programs without log messages',()=>{
 });
 test('rejects insufficient captures',()=>assert.throws(()=>compareBatch({captures:[[]]})));
 test('preserves incomplete invocation warnings',()=>assert.equal(compareBatch({captures:[[],['Program A invoke [1]']]}).captures[1].warnings.length,1));
+test('treats inherited property names as program identifiers',()=>{
+ const r=compareBatch({captures:[[],['Program constructor invoke [1]','Program constructor success']]});
+ assert.equal(r.changes[0].programs[0].before,null);
+ assert.equal(r.changes[0].programs[0].after.success,1);
+});

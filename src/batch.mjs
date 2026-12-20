@@ -14,10 +14,11 @@ export function compareBatch(input) {
     return {index,lines,warnings,programs:Object.fromEntries(programs)};
   });
   const baseline = captures[0].programs;
+  const own = (object, key) => Object.hasOwn(object, key) ? object[key] : null;
   const changes = captures.slice(1).map(({index,programs}) => {
     const names = [...new Set([...Object.keys(baseline),...Object.keys(programs)])].sort();
-    return {index,programs:names.filter(name=>JSON.stringify(baseline[name]??null)!==JSON.stringify(programs[name]??null))
-      .map(program=>({program,before:baseline[program]??null,after:programs[program]??null}))};
+    return {index,programs:names.filter(name=>JSON.stringify(own(baseline,name))!==JSON.stringify(own(programs,name)))
+      .map(program=>({program,before:own(baseline,program),after:own(programs,program)}))};
   });
   return {captures,changes};
 }
